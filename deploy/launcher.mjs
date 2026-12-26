@@ -1,0 +1,7 @@
+// Fonction Neon « dorek » : télécharge la dernière version testée (branche release), vérifie son empreinte, puis la lance.
+import{createHash}from'node:crypto';import{mkdirSync,writeFileSync}from'node:fs';import{dirname}from'node:path';import{brotliDecompressSync}from'node:zlib';import{pathToFileURL}from'node:url';
+const R=process.env.RELEASE_URL||'https://raw.githubusercontent.com/yosraftiss/dorek/release/',get=async f=>{for(let i=0;;i++)try{const r=await fetch(R+f);if(!r.ok)throw Error(f+' '+r.status);return Buffer.from(await r.arrayBuffer())}catch(e){if(i>3)throw e;await new Promise(o=>setTimeout(o,400*2**i))}};
+const load=async()=>{const v=JSON.parse(await get('version.json')),z=await get('dorek.br');if(createHash('sha256').update(z).digest('hex')!==v.sha256)throw Error('empreinte incorrecte');
+const b=brotliDecompressSync(z),n=b.readUInt32BE(0),d='/tmp/dorek-'+v.sha256.slice(0,12)+'/';let o=4+n;for(const[f,s]of JSON.parse(b.subarray(4,4+n))){mkdirSync(dirname(d+f),{recursive:true});writeFileSync(d+f,b.subarray(o,o+=s))}
+return(await import(pathToFileURL(d+'index.mjs').href)).default};
+let app;export default{async fetch(q){try{return(await(app||=load())).fetch(q)}catch(e){app=null;console.error(e);return new Response('Dorek redémarre, réessayez dans un instant. دورك يعيد التشغيل، حاول بعد لحظة.',{status:503,headers:{'content-type':'text/plain; charset=utf-8','retry-after':'5'}})}}};

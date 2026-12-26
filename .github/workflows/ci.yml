@@ -1,0 +1,46 @@
+name: Tests et mise en ligne
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - name: Les mêmes tests sur un vrai PostgreSQL
+        run: npm test
+        env: { TEST_DATABASE_URL: 'postgres://postgres:test@127.0.0.1:5432/postgres' }
+      - run: npm run build
+      - name: Parcours dans un navigateur
+        run: npm run e2e
+        env: { SHOTS: captures }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: captures, if-no-files-found: ignore }
+  publier:
+    # Chaque version testée part dans la branche « release ». Le serveur Neon prend cette version au prochain démarrage.
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm run build && npm run build:neon
+      - name: Pousser le paquet
+        run: |
+          cd build/release && git init -q -b release && git add . 
+          git -c user.name=dorek-ci -c user.email=ci@users.noreply.github.com commit -qm "Version ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" release
