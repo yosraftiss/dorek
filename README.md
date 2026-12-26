@@ -94,7 +94,7 @@ npm run e2e     # 16 parcours dans Chrome (après npm run build)
 
 ## Mettre en ligne
 
-**Neon (base et serveur)** : créez un projet, puis une fonction `dorek` avec `deploy/launcher.mjs`. Ajoutez les variables secrètes `DATA_KEY`, `OWNER_LOGIN` et `OWNER_PASSWORD`. Une tâche planifiée appelle `/api/tick` pour envoyer les alertes quand personne n'a l'application ouverte.
+**Neon (base et serveur)** : créez un projet, puis une fonction `dorek` avec `deploy/launcher.mjs`. Ajoutez les variables secrètes `DATA_KEY` et `OWNER_SETUP_KEY`, puis ouvrez `/setup#votre-clé` une fois pour choisir le mot de passe du propriétaire. Une tâche planifiée appelle `/api/tick` pour envoyer les alertes quand personne n'a l'application ouverte.
 
 **Autre hébergeur** : le `Dockerfile` suffit, avec une base PostgreSQL dans `DATABASE_URL`. Toutes les variables sont expliquées dans [`.env.example`](.env.example).
 

@@ -84,7 +84,13 @@ test('statistiques et export : justes et sans nom', async () => {
 });
 test('démonstration : la file avance toute seule et les actions sensibles sont bloquées', async () => {
   const s = await boot({ env: { DEMO: 'on' }, demoWeeks: 2 }); await s.core.tick(0); const c = s.client(), h = (await c.get('/h/demo')).data; assert.ok(h.services.every(x => x.waiting >= 5)); const t = (await c.post('/h/demo/tickets', { service: h.services[0].id, km: 8 })).data; let v; const ph = new Set();
-  for (let i = 0; i < 200; i++) { s.clock.t += 5000; await s.core.tick(0); v = (await c.get(`/t/${t.token}`)).data; ph.add(v.phase); if (v.phase === 'go') await c.post(`/t/${t.token}/leave`); if (v.state === 'done') break; } assert.equal(v.state, 'done', [...ph].join()); for (const k of ['go', 'road', 'room', 'serving']) assert.ok(ph.has(k), k);
+  for (let i = 0; i < 200; i++) { s.clock.t += 5000; await s.core.tick(0); v = (await c.get(`/t/${t.token}`)).data; ph.add(v.phase); if (v.phase === 'go') await c.post(`/t/${t.token}/leave`); if (v.state === 'done') break; } assert.equal(v.state, 'done', [...ph].join()); for (const k of ['go', 'road', 'serving']) assert.ok(ph.has(k), k); assert.ok(v.events.some(e => e.kind === 'arrived'));
   const a = s.client(); await a.post('/auth/demo', { role: 'admin' }); assert.equal((await a.post('/admin/staff', { login: 'x@y.zz', role: 'admin', name: 'x' })).data.error, 'demo_locked'); assert.ok((await a.get('/admin/stats')).data.total.n > 300); const p = s.client(); await p.post('/auth/demo', { role: 'patient' }); assert.equal((await p.post('/me/delete', { password: 'x' })).status, 403); assert.equal((await p.get('/me/appointments')).data.length, 2);
   const m = (await c.post('/h/demo/sms-demo', { from: 'abc', text: 'dorek', lang: 'fr' })).data; assert.match(m[0].body, /Choisissez le service/); await s.close();
+});
+test('propriétaire : le lien de création ne sert qu’une fois et refuse une mauvaise clé', async () => {
+  const s = await boot({ env: { OWNER_LOGIN: '', OWNER_SETUP_KEY: 'cle-secrete' } }), c = s.client(), b = { login: 'moi@dorek.tn', password: 'password-1', name: 'Yosra' };
+  assert.equal((await c.post('/owner-setup', { ...b, key: 'faux' })).status, 403); assert.equal((await c.post('/owner-setup', b)).status, 403); assert.equal((await c.post('/owner-setup', { ...b, key: 'cle-secrete' })).status, 201); assert.equal((await c.get('/owner')).status, 200);
+  assert.equal((await s.client().post('/owner-setup', { ...b, login: 'autre@dorek.tn', key: 'cle-secrete' })).data.error, 'already_done'); await s.close();
+  const t = await boot({ env: { OWNER_LOGIN: '' } }); assert.equal((await t.client().post('/owner-setup', { ...b, key: '' })).status, 403, 'sans clé configurée, la création est fermée'); await t.close();
 });
