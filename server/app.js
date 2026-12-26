@@ -23,7 +23,9 @@ export async function createApp({ db, env = process.env, secure = env.NODE_ENV =
   // Une autre page web ne peut pas agir à la place de la personne connectée : cet en-tête est obligatoire pour toute écriture.
   api.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); if (!['GET', 'HEAD'].includes(req.method) && req.path !== '/sms/inbound' && req.path !== '/tick' && req.headers['x-dorek'] !== '1') return res.status(403).json({ error: 'forbidden' }); next(); });
   api.all('/tick', async (req, res) => { await core.background(); res.json({ ok: true }); }); // appelé par la tâche planifiée ; sans danger s'il est appelé trop souvent
-  api.use((req, res, next) => { core.background(); next(); });
+  // Après une longue pause, la première demande attend que la file soit à jour ; ensuite, la mise à jour se fait à côté.
+  const { now } = core.ctx; let fresh = 0;
+  api.use(async (req, res, next) => { const run = core.background().then(() => { fresh = now(); }); if (now() - fresh > 300000) await run; next(); });
   core.register(api);
   api.use((req, res) => res.status(404).json({ error: 'not_found' }));
   app.use('/api', api);
