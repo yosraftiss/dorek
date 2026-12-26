@@ -94,3 +94,14 @@ test('propriétaire : le lien de création ne sert qu’une fois et refuse une m
   assert.equal((await s.client().post('/owner-setup', { ...b, login: 'autre@dorek.tn', key: 'cle-secrete' })).data.error, 'already_done'); await s.close();
   const t = await boot({ env: { OWNER_LOGIN: '' } }); assert.equal((await t.client().post('/owner-setup', { ...b, key: '' })).status, 403, 'sans clé configurée, la création est fermée'); await t.close();
 });
+
+test('page fermée : le serveur veille seul tant que quelqu’un attend une notification, puis s’arrête', async () => {
+  const sent = [], s = await boot({ push: async () => ({ key: 'k', send: async (sub, body) => { sent.push(JSON.parse(body)); } }) }), h = await hospital(s), svc = h.services[0].id, p = s.client();
+  await s.core.watchOver({ pause: 1 }); // personne n'attend : la veille s'arrête tout de suite
+  const t = (await p.post(`/h/${h.slug}/tickets`, { service: svc, km: 20, lang: 'fr' })).data; assert.equal((await p.post('/push', { sub: { endpoint: 'https://ailleurs.example/1', keys: { p256dh: 'a', auth: 'b' } }, token: t.token })).status, 400, 'seuls les services de notification connus');
+  assert.equal((await p.post('/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/1', keys: { p256dh: 'a', auth: 'b' } }, token: t.token })).status, 200);
+  let over = false; const w = s.core.watchOver({ pause: 1, span: 3 * 3600000 }).then(() => { over = true; }); // plus aucune requête à partir d'ici
+  for (let i = 0; i < 400 && !sent.some(m => m.title === 'Partez maintenant'); i++) { if (i % 10 === 0) s.minutes(1); await new Promise(ok => setTimeout(ok, 5)); }
+  assert.equal(sent.filter(m => m.title === 'Partez maintenant').length, 1); assert.equal(over, false);
+  await p.post(`/t/${t.token}/cancel`); await w; assert.equal(over, true); await s.close();
+});

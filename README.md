@@ -80,7 +80,7 @@ Si la personne est en retard, elle ne perd pas sa place : les présents passent 
 
 ```bash
 npm test        # calcul, API, sécurité, séparation entre hôpitaux
-npm run e2e     # 16 parcours dans Chrome (après npm run build)
+npm run e2e     # 17 parcours dans Chrome (après npm run build)
 ```
 
 À chaque envoi sur `main`, GitHub lance ces tests, aussi sur un vrai PostgreSQL. Si tout passe, la version part dans la branche `release` et le serveur en ligne la prend à son prochain démarrage.
@@ -96,7 +96,7 @@ npm run e2e     # 16 parcours dans Chrome (après npm run build)
 
 ## Mettre en ligne
 
-**Neon (base et serveur)** : créez un projet, puis une fonction `dorek` avec `deploy/launcher.mjs`. Ajoutez les variables secrètes `DATA_KEY` et `OWNER_SETUP_KEY`, puis ouvrez `/setup#votre-clé` une fois pour choisir le mot de passe du propriétaire. Une tâche planifiée appelle `/api/tick` pour envoyer les alertes quand personne n'a l'application ouverte.
+**Neon (base et serveur)** : créez un projet, puis une fonction `dorek` avec `deploy/launcher.mjs`. Ajoutez les variables secrètes `DATA_KEY` et `OWNER_SETUP_KEY`, puis ouvrez `/setup#votre-clé` une fois pour choisir le mot de passe du propriétaire. Après chaque visite, le serveur veille jusqu’à 14 minutes tant que quelqu’un attend une alerte ; une tâche planifiée appelle `/api/tick` pour le reste de la journée.
 
 **Autre hébergeur** : le `Dockerfile` suffit, avec une base PostgreSQL dans `DATABASE_URL`. Toutes les variables sont expliquées dans [`.env.example`](.env.example).
 

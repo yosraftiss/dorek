@@ -4,6 +4,8 @@ import { LANGS, dayOf } from '../../shared/i18n.js';
 import { names, isOpenNow } from '../queue.js';
 
 const card = (h, now) => ({ slug: h.slug, name: names(h), city: h.city, lat: h.lat, lng: h.lng, demo: h.demo, open: isOpenNow(h, now), openMin: h.open_min, closeMin: h.close_min });
+/** Le serveur n'écrit qu'aux services de notification des navigateurs (Google, Mozilla, Microsoft, Apple), jamais à une adresse inventée. */
+const PUSH_HOSTS = /^https:\/\/([\w-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)\//;
 export default function publicRoutes(r, { db, now, queue, auth, limit, sms, vault, pushKey }) {
   const hospital = async slug => (await db.one('SELECT * FROM hospitals WHERE slug = $1 AND NOT suspended', [slug])) || fail(404, 'not_found');
   const ticket = async token => (await db.one('SELECT * FROM tickets WHERE token = $1', [token])) || fail(404, 'not_found');
@@ -30,7 +32,7 @@ export default function publicRoutes(r, { db, now, queue, auth, limit, sms, vaul
     res.json(await queue.view(await ticket(t.token)));
   });
   r.post('/push', limit(30, 600, 'push'), async (req, res) => {
-    const b = req.body, s = b.sub || {}, k = s.keys || {}; if (!/^https:\/\//.test(s.endpoint || '') || !k.p256dh || !k.auth) fail(400, 'invalid');
+    const b = req.body, s = b.sub || {}, k = s.keys || {}; if (!PUSH_HOSTS.test(s.endpoint || '') || !k.p256dh || !k.auth) fail(400, 'invalid');
     const t = b.token ? await ticket(str(b.token)) : null; if (!t && !req.user) fail(401, 'login_needed');
     await db.q('INSERT INTO push_subs (endpoint, keys, ticket_id, user_id) VALUES ($1,$2,$3,$4) ON CONFLICT (endpoint) DO UPDATE SET keys = $2, ticket_id = COALESCE($3, push_subs.ticket_id), user_id = COALESCE($4, push_subs.user_id)', [str(s.endpoint, 1000), JSON.stringify({ p256dh: str(k.p256dh, 200), auth: str(k.auth, 100) }), t?.id || null, req.user?.id || null]);
     res.json({ ok: true });

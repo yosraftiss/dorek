@@ -20,7 +20,7 @@ export default {
     for (const [k, v] of request.headers) if (!SKIP.has(k)) headers.set(k, v);
     headers.set('x-forwarded-proto', 'https');
     const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer();
-    if (url.pathname.startsWith('/api/')) waitUntil(core.background()); // les alertes se terminent même après la réponse
+    if (url.pathname.startsWith('/api/')) waitUntil(core.watchOver()); // le serveur reste éveillé après la réponse tant que quelqu'un attend une alerte
     return fetch(base + url.pathname + url.search, { method: request.method, headers, body, redirect: 'manual' });
   }
 };
