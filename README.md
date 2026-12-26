@@ -4,6 +4,8 @@
 
 En arabe, en français et en anglais. Avec des images, avec la voix, par SMS ou sur une borne.
 
+**[Essayer Dorek en ligne](https://br-ancient-rice-bhtgwtyv-dorek.compute.c-10.eu-central-1.aws.neon.tech/)** : l'hôpital de démonstration est ouvert à tous, avec des personnes fictives et un temps dix fois plus rapide.
+
 ![Écrans du patient : choix du médecin, ticket, départ, mode vocal, téléphone simple](docs/patient.png)
 
 ## Le problème
