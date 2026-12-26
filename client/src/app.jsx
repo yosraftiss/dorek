@@ -10,7 +10,7 @@ import Ticket, { MyTicket } from './pages/Ticket.jsx';
 import Voice from './pages/Voice.jsx';
 import Nour from './pages/Nour.jsx';
 import { Appointments, MeHome, Medicines, MyFile, NeedLogin } from './pages/Me.jsx';
-import { ChangePassword, Login, NewHospital } from './pages/Account.jsx';
+import { ChangePassword, Login, NewHospital, OwnerSetup } from './pages/Account.jsx';
 import { Kiosk, Screen, SmsPhone, kioskAllowed } from './pages/Public.jsx';
 const Doctor = lazy(() => import('./pages/Staff.jsx').then(m => ({ default: m.Doctor }))), Desk = lazy(() => import('./pages/Staff.jsx').then(m => ({ default: m.Desk }))), Admin = lazy(() => import('./pages/Admin.jsx')), Owner = lazy(() => import('./pages/Admin.jsx').then(m => ({ default: m.Owner }))), Stats = lazy(() => import('./pages/Stats.jsx'));
 
@@ -29,7 +29,7 @@ export default function App() {
   return <><AssistListener /><Toasts /><Routes>
     <Route path="/" element={<P><Home /></P>} /><Route path="/take" element={<P><ChooseHospital /></P>} /><Route path="/take/:slug" element={<P><Take /></P>} /><Route path="/t/:token" element={<P><Ticket /></P>} /><Route path="/my-ticket" element={<P><MyTicket /></P>} /><Route path="/voice" element={<Voice />} /><Route path="/nour" element={<P><Nour /></P>} /><Route path="/sms" element={<P><SmsPhone /></P>} />
     <Route path="/me" element={<Mine><MeHome /></Mine>} /><Route path="/me/appointments" element={<Mine><Appointments /></Mine>} /><Route path="/me/medicines" element={<Mine><Medicines /></Mine>} /><Route path="/me/file" element={<Mine><MyFile /></Mine>} />
-    <Route path="/login" element={<P><Login /></P>} /><Route path="/hospitals/new" element={<P><NewHospital /></P>} /><Route path="/screen/:slug" element={<ScreenPage />} /><Route path="/kiosk/:slug" element={<KioskGate />} />
+    <Route path="/login" element={<P><Login /></P>} /><Route path="/setup" element={<P><OwnerSetup /></P>} /><Route path="/hospitals/new" element={<P><NewHospital /></P>} /><Route path="/screen/:slug" element={<ScreenPage />} /><Route path="/kiosk/:slug" element={<KioskGate />} />
     <Route path="/doctor" element={<Team roles={['doctor']}><Doctor /></Team>} /><Route path="/desk" element={<Team roles={['reception', 'admin']}><Desk /></Team>} /><Route path="/admin" element={<Team roles={['admin']}><Admin /></Team>} /><Route path="/stats" element={<Team roles={['admin']}><Stats /></Team>} /><Route path="/owner" element={<Team roles={['owner']}><Owner /></Team>} />
     <Route path="*" element={<P><Lost /></P>} /></Routes></>;
 }

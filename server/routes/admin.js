@@ -1,12 +1,12 @@
 // Administration d'un hôpital, création d'un espace (SaaS) et statistiques.
 import { fail, str, int, num, oneOf } from '../lib/http.js';
-import { newId, newToken } from '../lib/crypto.js';
+import { newId, newToken, sha256 } from '../lib/crypto.js';
 import { SERVICES, ICONS } from '../../shared/catalog.js';
 import { dayOf, addDays, weekday, isHoliday, LANGS } from '../../shared/i18n.js';
 import { names } from '../queue.js';
 
 const slugify = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-export default function adminRoutes(r, { db, now, queue, auth, limit }) {
+export default function adminRoutes(r, { db, env, now, queue, auth, limit }) {
   const admin = auth.guard('admin'), owner = auth.guard('owner');
   const locked = req => { if (req.user.demo) fail(403, 'demo_locked'); };
   const service = async (req, id) => (await db.one('SELECT * FROM services WHERE id = $1 AND hospital_id = $2', [str(id), req.user.hospital_id])) || fail(404, 'not_found');
@@ -79,6 +79,12 @@ export default function adminRoutes(r, { db, now, queue, auth, limit }) {
   });
 
   /* ---- propriétaire de la plateforme ---- */
+  /** Créer le compte propriétaire, une seule fois, avec la clé secrète du serveur. La personne choisit elle-même son mot de passe. */
+  r.post('/owner-setup', limit(8, 3600, 'setup'), async (req, res) => {
+    const b = req.body; if (!env.OWNER_SETUP_KEY || !b.key || (await sha256(String(b.key))) !== (await sha256(env.OWNER_SETUP_KEY))) fail(403, 'bad_key');
+    if (await db.one("SELECT 1 FROM users WHERE role = 'owner'")) fail(409, 'already_done'); const login = auth.login(b.login), pass = await auth.hash(auth.password(b.password)), id = newId(); if (await db.one('SELECT 1 FROM users WHERE login = $1', [login])) fail(409, 'login_taken');
+    await db.q("INSERT INTO users (id, role, name, login, pass_hash, lang) VALUES ($1,'owner',$2,$3,$4,$5)", [id, str(b.name, 60) || 'Dorek', login, pass, oneOf(b.lang || 'ar', LANGS)]); await auth.open(res, id); res.status(201).json({ ok: true });
+  });
   r.get('/owner', owner, async (req, res) => res.json((await db.q("SELECT h.*, (SELECT count(*)::int FROM tickets t WHERE t.hospital_id = h.id AND t.day >= $1) AS n, (SELECT login FROM users u WHERE u.hospital_id = h.id AND u.role = 'admin' ORDER BY created_at LIMIT 1) AS contact FROM hospitals h ORDER BY h.created_at DESC", [addDays(dayOf(now()), -30)])).map(h => ({ id: h.id, slug: h.slug, name: names(h), city: h.city, listed: h.listed, suspended: h.suspended, demo: h.demo, tickets: h.n, contact: h.contact, at: new Date(h.created_at).getTime() }))));
   r.post('/owner/:id/:action', owner, async (req, res) => { const c = { list: 'listed = NOT listed', suspend: 'suspended = NOT suspended' }[req.params.action] || fail(404, 'not_found'); await db.q(`UPDATE hospitals SET ${c} WHERE id = $1`, [req.params.id]); res.json({ ok: true }); });
 }
